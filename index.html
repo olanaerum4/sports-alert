@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sports Alert 🚨</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            color: #fff;
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        h1 { font-size: 28px; margin-bottom: 20px; }
+        .subtitle { color: #888; margin-bottom: 30px; }
+        .demo-banner {
+            background: linear-gradient(90deg, #ff3b30, #ff6b35);
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 600;
+        }
+        
+        .section { 
+            background: #1a1a1a; 
+            border-radius: 12px; 
+            padding: 20px; 
+            margin-bottom: 20px;
+        }
+        
+        .interest-tag {
+            display: inline-block;
+            background: #ff3b30;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            margin: 4px;
+            cursor: pointer;
+        }
+        
+        .article {
+            border-bottom: 1px solid #333;
+            padding: 16px 0;
+        }
+        .article:last-child { border-bottom: none; }
+        
+        .article-source {
+            color: #ff3b30;
+            font-size: 12px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+        
+        .article-title {
+            font-size: 16px;
+            margin: 8px 0;
+            line-height: 1.4;
+        }
+        
+        .article-time {
+            color: #666;
+            font-size: 12px;
+        }
+        
+        .alert-badge {
+            background: #ff3b30;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            margin-right: 8px;
+        }
+        
+        .spoiler-btn {
+            background: #333;
+            border: none;
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        .spoiler-btn.active {
+            background: #ff3b30;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #333;
+            background: #0a0a0a;
+            color: #fff;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        
+        button {
+            background: #ff3b30;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        .empty { color: #666; text-align: center; padding: 40px; }
+        .stats { color: #888; font-size: 14px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="demo-banner">🔥 LIVE DEMO - Sports Alert App</div>
+    
+    <h1>🚨 Sports Alert</h1>
+    <p class="subtitle">Din personlige sportsnyhets-feed</p>
+    
+    <div class="section">
+        <h3>Dine interesser</h3>
+        <div id="interests">
+            <span class="interest-tag">Arsenal</span>
+            <span class="interest-tag">Ronaldo</span>
+            <span class="interest-tag">triatlon</span>
+            <span class="interest-tag">Liverpool</span>
+        </div>
+        <p class="stats">4 interesser • 3 treff i feed</p>
+        <br>
+        <input type="text" id="newInterest" placeholder="Legg til (f.eks. 'Real Madrid')">
+        <button onclick="addInterest()">Legg til</button>
+        <br><br>
+        <button class="spoiler-btn" id="spoilerBtn" onclick="toggleSpoiler()">
+            🔒 Spoiler Mode: AV
+        </button>
+    </div>
+    
+    <div class="section">
+        <h3>Siste nyheter <span id="alertCount"></span></h3>
+        <div id="articles"></div>
+    </div>
+
+    <script>
+        let mockArticles = [
+            { id: 1, source: 'bbc', title: 'Arsenal knuser Liverpool i toppkampen', pubDate: new Date().toISOString() },
+            { id: 2, source: 'espn', title: 'Ronaldo scorer hattrick - igjen!', pubDate: new Date(Date.now() - 300000).toISOString() },
+            { id: 3, source: 'nrk', title: 'Norsk triatlon-talent imponerer i VM', pubDate: new Date(Date.now() - 600000).toISOString() },
+            { id: 4, source: 'vg', title: 'Manchester United med nytt tap', pubDate: new Date(Date.now() - 900000).toISOString() },
+            { id: 5, source: 'sky', title: 'Liverpool klar for Champions League', pubDate: new Date(Date.now() - 1200000).toISOString() }
+        ];
+
+        let userInterests = ['Arsenal', 'Ronaldo', 'triatlon', 'Liverpool'];
+        let spoilerMode = false;
+
+        function loadArticles() {
+            const container = document.getElementById('articles');
+            let alertCount = 0;
+            
+            container.innerHTML = mockArticles.map(article => {
+                const text = article.title.toLowerCase();
+                const isAlert = userInterests.some(i => text.includes(i.toLowerCase()));
+                if (isAlert) alertCount++;
+                
+                const timeAgo = getTimeAgo(new Date(article.pubDate));
+                
+                return `
+                    <div class="article">
+                        <div class="article-source">${article.source}</div>
+                        <div class="article-title" style="${spoilerMode && isAlert ? 'filter: blur(6px); cursor: pointer;' : ''}" onclick="if(spoilerMode) this.style.filter='none'">
+                            ${isAlert ? '<span class="alert-badge">ALERT</span>' : ''}
+                            ${article.title}
+                        </div>
+                        <div class="article-time">${timeAgo}</div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('alertCount').innerHTML = 
+                alertCount > 0 ? `<span class="alert-badge">${alertCount} TREFF</span>` : '';
+        }
+
+        function getTimeAgo(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+            if (seconds < 60) return 'Nå nettopp';
+            const minutes = Math.floor(seconds / 60);
+            if (minutes < 60) return `${minutes} min siden`;
+            return `${Math.floor(minutes / 60)}t siden`;
+        }
+
+        function toggleSpoiler() {
+            spoilerMode = !spoilerMode;
+            const btn = document.getElementById('spoilerBtn');
+            btn.classList.toggle('active', spoilerMode);
+            btn.textContent = spoilerMode ? '🔒 Spoiler Mode: PÅ' : '🔒 Spoiler Mode: AV';
+            loadArticles();
+        }
+
+        function addInterest() {
+            const input = document.getElementById('newInterest');
+            const value = input.value.trim();
+            if (value && !userInterests.includes(value)) {
+                userInterests.push(value);
+                const container = document.getElementById('interests');
+                container.innerHTML += `<span class="interest-tag">${value}</span>`;
+                input.value = '';
+                loadArticles();
+            }
+        }
+
+        loadArticles();
+    </script>
+</body>
+</html>
