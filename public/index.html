@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sports Alert 🚨</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            color: #fff;
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        h1 { font-size: 28px; margin-bottom: 20px; }
+        .subtitle { color: #888; margin-bottom: 30px; }
+        
+        .section { 
+            background: #1a1a1a; 
+            border-radius: 12px; 
+            padding: 20px; 
+            margin-bottom: 20px;
+        }
+        
+        .interest-tag {
+            display: inline-block;
+            background: #ff3b30;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            margin: 4px;
+        }
+        
+        .article {
+            border-bottom: 1px solid #333;
+            padding: 16px 0;
+        }
+        .article:last-child { border-bottom: none; }
+        
+        .article-source {
+            color: #ff3b30;
+            font-size: 12px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+        
+        .article-title {
+            font-size: 16px;
+            margin: 8px 0;
+            line-height: 1.4;
+        }
+        
+        .article-time {
+            color: #666;
+            font-size: 12px;
+        }
+        
+        .alert-badge {
+            background: #ff3b30;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            margin-left: 8px;
+        }
+        
+        .spoiler-btn {
+            background: #333;
+            border: none;
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        .spoiler-btn.active {
+            background: #ff3b30;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #333;
+            background: #0a0a0a;
+            color: #fff;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        
+        button {
+            background: #ff3b30;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        .empty { color: #666; text-align: center; padding: 40px; }
+    </style>
+</head>
+<body>
+    <h1>🚨 Sports Alert</h1>
+    <p class="subtitle">Your personalized sports news feed</p>
+    
+    <div class="section">
+        <h3>Your Interests</h3>
+        <div id="interests">
+            <span class="interest-tag">Arsenal</span>
+            <span class="interest-tag">Ronaldo</span>
+            <span class="interest-tag">triatlon</span>
+            <span class="interest-tag">Liverpool</span>
+        </div>
+        <br><br>
+        <input type="text" id="newInterest" placeholder="Add interest (e.g., 'Real Madrid')">
+        <button onclick="addInterest()">Add</button>
+        <br><br>
+        <button class="spoiler-btn" id="spoilerBtn" onclick="toggleSpoiler()">
+            🔒 Spoiler Mode: OFF
+        </button>
+    </div>
+    
+    <div class="section">
+        <h3>Latest Articles <span id="alertCount"></span></h3>
+        <div id="articles">
+            <div class="empty">Loading...</div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000';
+        let spoilerMode = false;
+        
+        async function loadArticles() {
+            try {
+                const res = await fetch(`${API_URL}/api/articles?limit=10`);
+                const data = await res.json();
+                renderArticles(data.articles);
+            } catch (err) {
+                document.getElementById('articles').innerHTML = 
+                    '<div class="empty">⚠️ Server not running. Start with: npm start</div>';
+            }
+        }
+        
+        function renderArticles(articles) {
+            const container = document.getElementById('articles');
+            if (!articles.length) {
+                container.innerHTML = '<div class="empty">No articles yet</div>';
+                return;
+            }
+            
+            const interests = ['Arsenal', 'Ronaldo', 'triatlon', 'Liverpool'];
+            let alertCount = 0;
+            
+            container.innerHTML = articles.map(article => {
+                const isAlert = interests.some(i => 
+                    article.title.toLowerCase().includes(i.toLowerCase())
+                );
+                if (isAlert) alertCount++;
+                
+                return `
+                    <div class="article">
+                        <div class="article-source">${article.source}</div>
+                        <div class="article-title">
+                            ${isAlert ? '<span class="alert-badge">ALERT</span>' : ''}
+                            ${article.title}
+                        </div>
+                        <div class="article-time">${new Date(article.pubDate).toLocaleString()}</div>
+                    </div>
+                `;
+            }).join('');
+            
+            if (alertCount > 0) {
+                document.getElementById('alertCount').innerHTML = 
+                    `<span class="alert-badge">${alertCount} MATCHES</span>`;
+            }
+        }
+        
+        function toggleSpoiler() {
+            spoilerMode = !spoilerMode;
+            const btn = document.getElementById('spoilerBtn');
+            btn.classList.toggle('active', spoilerMode);
+            btn.textContent = spoilerMode ? '🔒 Spoiler Mode: ON' : '🔒 Spoiler Mode: OFF';
+            
+            if (spoilerMode) {
+                document.querySelectorAll('.article-title').forEach(el => {
+                    el.style.filter = 'blur(5px)';
+                    el.onclick = () => el.style.filter = 'none';
+                });
+            } else {
+                document.querySelectorAll('.article-title').forEach(el => {
+                    el.style.filter = 'none';
+                });
+            }
+        }
+        
+        function addInterest() {
+            const input = document.getElementById('newInterest');
+            const value = input.value.trim();
+            if (value) {
+                const container = document.getElementById('interests');
+                container.innerHTML += `<span class="interest-tag">${value}</span>`;
+                input.value = '';
+            }
+        }
+        
+        // Load on start
+        loadArticles();
+        // Refresh every 30 seconds
+        setInterval(loadArticles, 30000);
+    </script>
+</body>
+</html>
